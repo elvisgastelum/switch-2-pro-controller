@@ -7,6 +7,7 @@ help:
 
 install:
 	@$(SCRIPT) install
+	@$(SCRIPT) start
 
 start:
 	@$(SCRIPT) start
