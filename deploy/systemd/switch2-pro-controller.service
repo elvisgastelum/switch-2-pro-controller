@@ -1,0 +1,17 @@
+[Unit]
+Description=Switch 2 Pro Controller Activator
+After=network.target systemd-udevd.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/switch-2-pro-controller/app/src
+ExecStart=/opt/switch-2-pro-controller/venv/bin/python -m switch2proctl.daemon --interval 3 --state-file /opt/switch-2-pro-controller/run/last-activation.state
+WorkingDirectory=/opt/switch-2-pro-controller/app
+Restart=always
+RestartSec=2
+StandardOutput=append:/opt/switch-2-pro-controller/logs/daemon.log
+StandardError=append:/opt/switch-2-pro-controller/logs/daemon.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.elvis.switch2pro.autoload</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/switch-2-pro-controller/venv/bin/python</string>
+    <string>-m</string>
+    <string>switch2proctl.daemon</string>
+    <string>--interval</string>
+    <string>3</string>
+    <string>--state-file</string>
+    <string>/opt/switch-2-pro-controller/run/last-activation.state</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key>
+    <string>/opt/switch-2-pro-controller/app/src</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/opt/switch-2-pro-controller/logs/daemon.log</string>
+  <key>StandardErrorPath</key>
+  <string>/opt/switch-2-pro-controller/logs/daemon.log</string>
+</dict>
+</plist>
