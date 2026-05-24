@@ -18,12 +18,6 @@ This project exposes the following commands via `make` and the installer script:
 ## Install
 
 ```bash
-sudo ./switch2-pro-controller-install.sh install
-```
-
-Or:
-
-```bash
 sudo make install
 ```
 
