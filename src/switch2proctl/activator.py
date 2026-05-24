@@ -5,6 +5,13 @@ from dataclasses import dataclass
 import usb.core
 import usb.util
 
+USE_COLOR = sys.stdout.isatty()
+COLOR_RESET = "\033[0m" if USE_COLOR else ""
+COLOR_BLUE = "\033[34m" if USE_COLOR else ""
+COLOR_GREEN = "\033[32m" if USE_COLOR else ""
+COLOR_YELLOW = "\033[33m" if USE_COLOR else ""
+COLOR_RED = "\033[31m" if USE_COLOR else ""
+
 VENDOR_ID = 0x057E
 PRODUCT_IDS = {
     0x2066: "Joy-Con (L)",
@@ -45,17 +52,33 @@ def _log(msg: str) -> None:
     print(msg, flush=True)
 
 
+def _log_info(msg: str) -> None:
+    _log(f"{COLOR_BLUE}[INFO]{COLOR_RESET} {msg}")
+
+
+def _log_ok(msg: str) -> None:
+    _log(f"{COLOR_GREEN}[OK]{COLOR_RESET} {msg}")
+
+
+def _log_warn(msg: str) -> None:
+    _log(f"{COLOR_YELLOW}[WARN]{COLOR_RESET} {msg}")
+
+
+def _log_err(msg: str) -> None:
+    _log(f"{COLOR_RED}[ERROR]{COLOR_RESET} {msg}")
+
+
 def _send_usb_data(ep_out, ep_in, data: bytes, description: str) -> None:
     ep_out.write(data)
     time.sleep(0.01)
     try:
         response = ep_in.read(32, timeout=100)
-        _log(f"[{description}] Response: {' '.join(f'{x:02x}' for x in response)}")
+        _log_info(f"[{description}] Response: {' '.join(f'{x:02x}' for x in response)}")
     except usb.core.USBError as err:
         if getattr(err, "errno", None) == 110:
-            _log(f"[{description}] No response (timeout)")
+            _log_warn(f"[{description}] No response (timeout)")
         else:
-            _log(f"[{description}] Read error: {err}")
+            _log_err(f"[{description}] Read error: {err}")
 
 
 def _set_player_leds(ep_out, ep_in, led_mask: int) -> None:
@@ -81,12 +104,12 @@ def activate_once() -> ActivationResult:
         return ActivationResult(False, "Device not found")
 
     product_name = PRODUCT_IDS.get(dev.idProduct, "Unknown Device")
-    _log(f"Found {product_name} (ID: {dev.idProduct:04x})")
+    _log_info(f"Found {product_name} (ID: {dev.idProduct:04x})")
 
     if dev.is_kernel_driver_active(USB_INTERFACE_NUMBER):
         try:
             dev.detach_kernel_driver(USB_INTERFACE_NUMBER)
-            _log("Detached kernel driver")
+            _log_info("Detached kernel driver")
         except usb.core.USBError as err:
             return ActivationResult(False, f"Could not detach kernel driver: {err}", dev.idProduct)
 
@@ -111,6 +134,7 @@ def activate_once() -> ActivationResult:
             _send_usb_data(ep_out, ep_in, packet, label)
 
         _set_player_leds(ep_out, ep_in, 0x0F)
+        _log_ok("Controller initialization sequence complete")
         return ActivationResult(True, "Controller activated", dev.idProduct)
     except usb.core.USBError as err:
         return ActivationResult(False, f"USB error: {err}", dev.idProduct)
@@ -126,7 +150,10 @@ def activate_once() -> ActivationResult:
 
 def main() -> int:
     result = activate_once()
-    _log(result.message)
+    if result.success:
+        _log_ok(result.message)
+    else:
+        _log_err(result.message)
     return 0 if result.success else 1
 
 

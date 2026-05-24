@@ -17,9 +17,30 @@ MACOS_PLIST_PATH="/Library/LaunchDaemons/$MACOS_PLIST_NAME"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+if [[ -t 1 ]]; then
+  C_RESET="\033[0m"
+  C_RED="\033[31m"
+  C_GREEN="\033[32m"
+  C_YELLOW="\033[33m"
+  C_BLUE="\033[34m"
+  C_CYAN="\033[36m"
+else
+  C_RESET=""
+  C_RED=""
+  C_GREEN=""
+  C_YELLOW=""
+  C_BLUE=""
+  C_CYAN=""
+fi
+
+log_info() { printf '%b\n' "${C_BLUE}[INFO]${C_RESET} $*"; }
+log_ok() { printf '%b\n' "${C_GREEN}[OK]${C_RESET} $*"; }
+log_warn() { printf '%b\n' "${C_YELLOW}[WARN]${C_RESET} $*"; }
+log_err() { printf '%b\n' "${C_RED}[ERROR]${C_RESET} $*" >&2; }
+
 require_root() {
   if [[ "${EUID}" -ne 0 ]]; then
-    printf '%s\n' "This command needs root. Re-run with sudo." >&2
+    log_err "This command needs root. Re-run with sudo."
     exit 1
   fi
 }
@@ -80,20 +101,25 @@ cmd_install() {
   require_root
   platform="$(detect_platform)"
   if [[ "$platform" == "unsupported" ]]; then
-    printf '%s\n' "Unsupported platform" >&2
+    log_err "Unsupported platform"
     exit 1
   fi
+  log_info "Installing files into $BASE_DIR"
   install_tree
+  log_info "Creating virtual environment at $VENV_DIR"
   setup_venv
+  log_info "Creating symlink at $SYMLINK_PATH"
   install_symlink
   if [[ "$platform" == "linux" ]]; then
+    log_info "Installing Linux service and udev rules"
     install_linux_files
     start_linux
   else
+    log_info "Installing macOS LaunchDaemon"
     install_macos_files
     start_macos
   fi
-  printf '%s\n' "Installed successfully"
+  log_ok "Installed successfully"
 }
 
 cmd_start() {
@@ -126,22 +152,25 @@ cmd_status() {
 
 cmd_verify() {
   if [[ ! -x "$VENV_DIR/bin/python" ]]; then
-    printf '%s\n' "Missing venv python at $VENV_DIR/bin/python" >&2
+    log_err "Missing venv python at $VENV_DIR/bin/python"
     exit 1
   fi
+  log_info "Checking Python dependencies"
   PYTHONPATH="$APP_DIR/src" "$VENV_DIR/bin/python" -c "import usb.core, switch2proctl.activator; print('python deps ok')"
   if [[ "$(detect_platform)" == "linux" ]]; then
+    log_info "Checking systemd service state"
     systemctl is-enabled "$LINUX_SERVICE_NAME"
     systemctl is-active "$LINUX_SERVICE_NAME"
   fi
-  printf '%s\n' "Verify complete"
+  log_ok "Verify complete"
 }
 
 cmd_logs() {
   if [[ -f "$LOG_FILE" ]]; then
+    log_info "Tailing $LOG_FILE"
     tail -f "$LOG_FILE"
   else
-    printf '%s\n' "No log file yet: $LOG_FILE"
+    log_warn "No log file yet: $LOG_FILE"
   fi
 }
 
@@ -161,11 +190,11 @@ cmd_uninstall() {
   fi
   rm -f "$SYMLINK_PATH"
   rm -rf "$BASE_DIR"
-  printf '%s\n' "Uninstalled"
+  log_ok "Uninstalled"
 }
 
 usage() {
-  printf '%s\n' "Usage: $0 {install|start|activate|status|verify|logs|uninstall}"
+  printf '%b\n' "${C_CYAN}Usage:${C_RESET} $0 {install|start|activate|status|verify|logs|uninstall}"
 }
 
 main() {

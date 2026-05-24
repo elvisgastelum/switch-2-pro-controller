@@ -6,6 +6,12 @@ from datetime import datetime
 
 from switch2proctl.activator import activate_once, has_supported_device
 
+USE_COLOR = sys.stdout.isatty()
+COLOR_RESET = "\033[0m" if USE_COLOR else ""
+COLOR_BLUE = "\033[34m" if USE_COLOR else ""
+COLOR_GREEN = "\033[32m" if USE_COLOR else ""
+COLOR_YELLOW = "\033[33m" if USE_COLOR else ""
+
 
 def stamp() -> str:
     return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -13,6 +19,18 @@ def stamp() -> str:
 
 def log(msg: str) -> None:
     print(f"[{stamp()}] {msg}", flush=True)
+
+
+def log_info(msg: str) -> None:
+    log(f"{COLOR_BLUE}[INFO]{COLOR_RESET} {msg}")
+
+
+def log_ok(msg: str) -> None:
+    log(f"{COLOR_GREEN}[OK]{COLOR_RESET} {msg}")
+
+
+def log_warn(msg: str) -> None:
+    log(f"{COLOR_YELLOW}[WARN]{COLOR_RESET} {msg}")
 
 
 def read_state(path: str) -> str:
@@ -29,7 +47,7 @@ def write_state(path: str, value: str) -> None:
 
 
 def run_loop(state_file: str, interval: int) -> int:
-    log("Switch 2 Pro Controller daemon started")
+    log_info("Switch 2 Pro Controller daemon started")
     active = False
     while True:
         present = has_supported_device()
@@ -48,10 +66,10 @@ def run_loop(state_file: str, interval: int) -> int:
         if result.success:
             key = f"{result.product_id}:{stamp()}"
             write_state(state_file, key)
-            log("Activation succeeded")
+            log_ok("Activation succeeded")
             active = True
         else:
-            log(f"Activation attempt failed: {result.message}")
+            log_warn(f"Activation attempt failed: {result.message}")
         time.sleep(interval)
 
 
@@ -63,7 +81,7 @@ def main() -> int:
     try:
         return run_loop(args.state_file, args.interval)
     except KeyboardInterrupt:
-        log("Stopping daemon")
+        log_info("Stopping daemon")
         return 0
 
 
